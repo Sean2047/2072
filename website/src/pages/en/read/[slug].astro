@@ -1,0 +1,88 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { fulldocEn, entries, url, rewriteLinks } from '../../../lib/data.mjs';
+
+const chapters = fulldocEn ? fulldocEn.chapters : [];
+const flat = [];
+for (const ch of chapters) {
+  flat.push({ kind: 'chapter', slug: ch.slug, ch });
+  for (const s of ch.sections) flat.push({ kind: 'section', slug: s.slug, ch, s });
+}
+
+export function getStaticPaths() {
+  // Astro 要求构建期静态求值：fulldocEn 可能为 null（英文合并稿缺失时），此时不生成任何英文全文页面
+  if (!fulldocEn) return [];
+  const paths = [];
+  for (const ch of fulldocEn.chapters) {
+    paths.push({ params: { slug: ch.slug } });
+    for (const s of ch.sections) paths.push({ params: { slug: s.slug } });
+  }
+  return paths;
+}
+
+const { slug } = Astro.params;
+const i = flat.findIndex((p) => p.slug === slug);
+const page = flat[i];
+const prev = i > 0 ? flat[i - 1] : null;
+const next = i < flat.length - 1 ? flat[i + 1] : null;
+
+const titleOf = (p) => (p.kind === 'chapter' ? p.ch.title : (p.s.sec_no ? `${p.s.sec_no}　${p.s.title}` : p.s.title));
+const pageTitle = titleOf(page);
+const html = rewriteLinks(page.kind === 'chapter' ? page.ch.intro_html : page.s.html, '/en/entries/');
+
+let secEntries = [];
+if (page.kind === 'section' && page.s.sec_no && /^\d/.test(page.s.sec_no)) {
+  const no = page.s.sec_no;
+  secEntries = entries.filter((e) => {
+    if (!e.extract) return false;
+    const base = e.extract.replace(/-(intro|full)$/, '');
+    return base === no || base.startsWith(no + '.');
+  });
+}
+---
+<Base title={pageTitle} active="read" locale="en">
+  <nav class="read-crumb">
+    <a class="entry-link" href={url('/en/read/')}>Contents</a>
+    {page.kind === 'section' && (
+      <>
+        <span class="crumb-sep">/</span>
+        <a class="entry-link" href={url(`/en/read/${page.ch.slug}/`)}>{page.ch.title}</a>
+      </>
+    )}
+  </nav>
+
+  <h1 class="read-title">{pageTitle}</h1>
+
+  {html && <div class="prose read-prose"><Fragment set:html={html} /></div>}
+
+  {page.kind === 'chapter' && page.ch.sections.length > 0 && (
+    <section class="children">
+      <h2>Sections in this chapter</h2>
+      <ul>
+        {page.ch.sections.map((s) => (
+          <li>
+            <a class="entry-link" href={url(`/en/read/${s.slug}/`)}>
+              {s.sec_no && `${s.sec_no}　`}{s.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {secEntries.length > 0 && (
+    <section class="related">
+      <h2>Entries for this section</h2>
+      <div class="chips">
+        {secEntries.map((e) => (
+          <a class="entry-link chip" href={url(`/en/entries/${e.id}/`)} data-id={e.id}>{e.title_en || e.title}</a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <nav class="read-nav">
+    {prev ? <a class="entry-link" href={url(`/en/read/${prev.slug}/`)}>← {titleOf(prev)}</a> : <span />}
+    {next ? <a class="entry-link" href={url(`/en/read/${next.slug}/`)}>{titleOf(next)} →</a> : <span />}
+  </nav>
+</Base>

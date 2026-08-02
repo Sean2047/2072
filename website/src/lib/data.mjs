@@ -16,10 +16,18 @@ function loadJSON(name) {
   return JSON.parse(fs.readFileSync(p, 'utf-8'));
 }
 
+// 可选产物：不存在时返回 null 而非报错（英文全文合并稿缺失时中文站仍需能独立构建）
+function loadJSONOptional(name) {
+  const p = path.join(DATA_DIR, name);
+  return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf-8')) : null;
+}
+
 export const data = loadJSON('entries.json');
 export const graph = loadJSON('graph.json');
 export const jianyu = loadJSON('jianyu.json');
 export const fulldoc = loadJSON('fulldoc.json');
+// 英文全文阅读视图（D-132/D-133；build.py 在英文合并稿存在时生成，见fulldoc_en.json）
+export const fulldocEn = loadJSONOptional('fulldoc_en.json');
 
 export const entries = data.entries;
 export const VARS = data.vars;
@@ -51,7 +59,8 @@ export function url(p) {
 }
 
 // build.py 产物内链接为 "<id>.html" 形式，渲染时统一改写为站内路由
-export function rewriteLinks(html) {
+// prefix 参数供英文镜像页（D-133）传入 "/en/entries/" 改写为英文路径下的词条链接
+export function rewriteLinks(html, prefix = '/entries/') {
   if (!html) return html;
-  return html.replace(/href="([A-Za-z0-9-]+)\.html"/g, (_, id) => `href="${url(`/entries/${id}/`)}"`);
+  return html.replace(/href="([A-Za-z0-9-]+)\.html"/g, (_, id) => `href="${url(`${prefix}${id}/`)}"`);
 }

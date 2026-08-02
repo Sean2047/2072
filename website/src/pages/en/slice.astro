@@ -1,0 +1,46 @@
+---
+import Base from '../../layouts/Base.astro';
+import { url } from '../../lib/data.mjs';
+---
+<Base title="Time-Space Slice" active="slice" locale="en">
+  <header class="hero">
+    <h1>Time-Space Slice</h1>
+    <p class="sub">Planned · The site's future core feature</p>
+  </header>
+
+  <div class="plan-body">
+    <p>
+      <strong>Concept:</strong> enter a year (any year between 2026 and 2076) and a place (a national-path
+      category or a specific region), and generate the state of the world at that time-space slice — how far
+      technology has diffused, what stage the economic and social-protection systems are in, and what the social
+      mood and geopolitical situation look like. It is a <strong>background-system generator</strong> built for
+      story writing and game development.
+    </p>
+
+    <h2>Roadmap</h2>
+    <div class="plan-phases">
+      <div class="plan-phase">
+        <h3>Phase One · Rule-Based Slices</h3>
+        <p>
+          Statically assembles a slice view from existing entry metadata (timelines, paths, L1–L4 diffusion
+          stages, V1–V8 variables). Deterministic output; every line traces back to a specific section.
+        </p>
+      </div>
+      <div class="plan-phase">
+        <h3>Phase Two · Generative Background System</h3>
+        <p>
+          Introduces AI generation on top of the rule-based slices, producing narrative-oriented background
+          settings for creative use. Generated content is a narrative-support tool and is not written back into
+          the worldbuilding document itself.
+        </p>
+      </div>
+    </div>
+
+    <p>
+      In the meantime, you can manually assemble the slice you need by reading Parts Five (the social-development
+      timeline), Six (the geographic landscape), and Seven (the Turbulent Period, by region) in the
+      <a class="entry-link" href={url('/en/read/')}>Full Text</a>, or by filtering the
+      <a class="entry-link" href={url('/en/entries/')}>Entry Library</a> by path and time.
+    </p>
+  </div>
+</Base>

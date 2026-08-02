@@ -1,0 +1,159 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { entries, byId, inbound, VARS, BASE_DOC, url, rewriteLinks } from '../../../lib/data.mjs';
+import { typeLabel, layerLabel, statusLabel, KIND_EN, CATEGORY_EN, NOT_TRANSLATED_NOTE } from '../../../lib/i18n.mjs';
+
+export function getStaticPaths() {
+  return entries.map((e) => ({ params: { id: e.id } }));
+}
+
+const { id } = Astro.params;
+const e = byId.get(id);
+const EN_PREFIX = '/en/entries/';
+
+const hasEnBody = !!e.body_en_html;
+const bodyHtml = rewriteLinks(hasEnBody ? e.body_en_html : e.body_html, EN_PREFIX);
+const hasEnOverview = !!e.overview_en_html;
+const overviewHtml = rewriteLinks(hasEnOverview ? e.overview_en_html : e.overview_html, EN_PREFIX);
+const titleShown = e.title_en || e.title;
+const summaryShown = e.summary_en_html || e.summary_html;
+// 接口声明四字段（事件词条）目前无_en版本（D-070范围未覆盖接口声明字段），统一回退中文并提示
+const iface = e.interface_html
+  ? Object.fromEntries(Object.entries(e.interface_html).map(([k, v]) => [k, rewriteLinks(v, EN_PREFIX)]))
+  : null;
+
+const isEvent = e.type === '事件' && e.time_span;
+const l3Label = e.type === '章节' || e.type === '事件'
+  ? `Complete original text (${BASE_DOC.replace('.md', '')}${hasEnBody ? ', English' : ', Chinese — not yet translated'})`
+  : 'Entry body';
+const l3Open = e.type !== '章节';
+
+const children = (e.children || []).map((c) =>
+  c.startsWith('~')
+    ? { missing: true, label: c.slice(1) }
+    : { missing: false, id: c, e: byId.get(c) }
+);
+const related = (e.related || []).filter((r) => byId.has(r)).map((r) => byId.get(r));
+
+const back = [...(inbound.get(id) || new Map()).entries()]
+  .filter(([src]) => byId.has(src))
+  .map(([src, kinds]) => ({ e: byId.get(src), kinds: [...kinds].map((k) => KIND_EN[({ ref: '节号引用', term: '术语提及', related: '相关声明' })[k]] || k).join(' · ') }))
+  .sort((a, b) => a.e.id.localeCompare(b.e.id));
+
+const secOf = (x) => (x.extract ? x.extract.replace(/-(intro|full)$/, '') : '');
+
+const extWorks = e.external_works || [];
+const extTitle = [...new Set(extWorks.map((w) => CATEGORY_EN[w.category] || w.category))].join(' / ');
+---
+<Base title={titleShown} locale="en">
+  <header class="entry-head">
+    <h1>{titleShown}{!e.title_en && <span class="tag"> untranslated title</span>}</h1>
+    <div class="badges">
+      <span class={`badge type-${e.type}`}>{typeLabel(e.type)} entry</span>
+      <span class="badge layer">{layerLabel(e.layer)} layer</span>
+      <span class="badge src">{e.source}</span>
+      {(e.paths || []).map((p) => <span class="badge path">{p}</span>)}
+      {(e.variables || []).map((v) => <span class="badge var" title={VARS[v] || ''}>{v}</span>)}
+      <span class="badge dom">{e.domain}</span>
+    </div>
+    {e.note_html && <div class="note">⚠ <Fragment set:html={e.note_html} /></div>}
+  </header>
+
+  {e.intro_plain_html && (
+    <section class="l0">
+      <div class="ltag">What this is (Chinese — not yet translated)</div>
+      <div class="intro-plain"><Fragment set:html={e.intro_plain_html} /></div>
+    </section>
+  )}
+
+  <section class="l1">
+    <div class="ltag">One-sentence summary</div>
+    <p class="summary"><Fragment set:html={summaryShown} /></p>
+    {!e.summary_en && <p class="note small">{NOT_TRANSLATED_NOTE}</p>}
+  </section>
+
+  <section class="l2">
+    <div class="ltag">Overview</div>
+    <Fragment set:html={overviewHtml} />
+    {!hasEnOverview && <p class="note small">{NOT_TRANSLATED_NOTE}</p>}
+  </section>
+
+  {isEvent && iface && (
+    <section class="interface">
+      <h2>Interface declaration (event layer: substitutable instance)</h2>
+      <p class="note small">Interface-declaration fields (mechanism/substitutability/counter-obligation) are not yet translated; shown in Chinese below.</p>
+      <dl>
+        <dt>Time span</dt><dd>{e.time_span}</dd>
+        <dt>Mechanism tested</dt><dd><Fragment set:html={iface.mechanism_tested} /></dd>
+        <dt>Substitutability</dt><dd><Fragment set:html={iface.substitutability} /></dd>
+        <dt>Counter-obligation</dt><dd><Fragment set:html={iface.counter_obligation} /></dd>
+      </dl>
+    </section>
+  )}
+
+  <details class="l3" open={l3Open}>
+    <summary>{l3Label}</summary>
+    <div class="prose"><Fragment set:html={bodyHtml} /></div>
+    {!hasEnBody && <p class="note small">{NOT_TRANSLATED_NOTE}</p>}
+  </details>
+
+  {children.length > 0 && (
+    <section class="children">
+      <h2>Entries in this section</h2>
+      <ul>
+        {children.map((c) =>
+          c.missing ? (
+            <li class="missing">{c.label} <span class="tag">not included</span></li>
+          ) : (
+            <li>
+              <a class="entry-link" href={url(`/en/entries/${c.id}/`)} data-id={c.id}>
+                {secOf(c.e)}　{c.e.title_en || c.e.title}
+              </a>
+              <span class="csum">{c.e.summary_en || c.e.summary}</span>
+            </li>
+          )
+        )}
+      </ul>
+    </section>
+  )}
+
+  {related.length > 0 && (
+    <section class="related">
+      <h2>Related entries</h2>
+      <div class="chips">
+        {related.map((r) => (
+          <a class="entry-link chip" href={url(`/en/entries/${r.id}/`)} data-id={r.id}>{r.title_en || r.title}</a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {back.length > 0 && (
+    <section class="backlinks">
+      <h2>Backlinks (entries referencing this one)</h2>
+      <div class="chips">
+        {back.map((b) => (
+          <a class="entry-link chip" href={url(`/en/entries/${b.e.id}/`)} data-id={b.e.id}>
+            {b.e.title_en || b.e.title}<span class="kind">{b.kinds}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {extWorks.length > 0 && (
+    <section class="ext-works">
+      <h2>{extTitle}</h2>
+      <ul>
+        {extWorks.map((w) => (
+          <li>
+            <span class="badge">{CATEGORY_EN[w.category] || w.category}</span>
+            {w.status === '已发布' && w.url ? <a href={w.url}>{w.title}</a> : w.title}
+            <span class="csum">{w.summary}</span>
+            <span class="tag">{statusLabel(w.status)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+</Base>

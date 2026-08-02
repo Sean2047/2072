@@ -1,0 +1,43 @@
+---
+import Base from '../../layouts/Base.astro';
+import { externalWorks, url } from '../../lib/data.mjs';
+const works = externalWorks.filter((w) => w.category === '文献');
+---
+<Base title="In-World Documents" active="documents" locale="en">
+  <header class="hero">
+    <h1>In-World Documents</h1>
+    <p class="sub">In preparation · Texts from inside that world</p>
+  </header>
+
+  <div class="plan-body">
+    <p>
+      The theoretical main text analyzes that world from the outside; in-world documents present it from the
+      inside: textbook excerpts, the BSC user manual, supply-voucher usage notes, editorials from the Turbulent
+      Period, oral-history interviews — written from within the world's own state of knowledge, as exhibits of
+      the mechanisms rather than explanations of them. That the same event is worded differently across paths
+      is itself part of the setting.
+    </p>
+    <p>
+      Each document stands as an independent piece, mounted via the registry to the mechanism entry it exhibits;
+      entries and chapters it is mounted to display a link back to this section.
+    </p>
+
+    {works.length > 0 && (
+      <div class="scene-list">
+        {works.map((w) => (
+          <div class="scene-card">
+            <h3>{w.status === '已发布' && w.url ? <a href={w.url}>{w.title}</a> : w.title}</h3>
+            <p>{w.summary}</p>
+            <span class={`fstatus ${w.status === '已发布' ? 'on' : 'off'}`}>{w.status === '已发布' ? 'Published' : 'Planned'}</span>
+          </div>
+        ))}
+      </div>
+    )}
+
+    <p>
+      The first batch of pieces is being planned. For the mechanisms themselves see the
+      <a class="entry-link" href={url('/en/entries/')}>Entry Library</a>; for narrative creative work see the
+      <a class="entry-link" href={url('/en/stories/')}>Stories</a> section.
+    </p>
+  </div>
+</Base>

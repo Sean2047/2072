@@ -1,0 +1,35 @@
+---
+import Base from '../../layouts/Base.astro';
+import { url } from '../../lib/data.mjs';
+
+const directions = [
+  { title: 'Grand Strategy', desc: 'Play a national path, making institutional choices through the technological and geopolitical upheavals of 2026–2076.' },
+  { title: 'City Simulation', desc: 'Run a city or community within the Polymorphic Society, balancing access, social protection, and the supply of meaning.' },
+  { title: 'Narrative Exploration', desc: 'Move through the Turbulent Period from an individual viewpoint, feeling the weight of the mechanisms in concrete situations.' },
+];
+---
+<Base title="Games" active="games" locale="en">
+  <header class="hero">
+    <h1>Games</h1>
+    <p class="sub">In preparation · Three directions of gameplay exploration</p>
+  </header>
+
+  <div class="plan-body">
+    <p>
+      The 2072 worldbuilding is mechanism-driven — variables, causal chains, path divergence — which lends
+      itself naturally to systemic gameplay. The three directions below are under exploration; the future
+      <a class="entry-link" href={url('/en/slice/')}>Time-Space Slice</a> feature will supply their background
+      systems.
+    </p>
+
+    <div class="scene-list">
+      {directions.map((d) => (
+        <div class="scene-card">
+          <h3>{d.title}</h3>
+          <p>{d.desc}</p>
+          <span class="fstatus off">Planned</span>
+        </div>
+      ))}
+    </div>
+  </div>
+</Base>

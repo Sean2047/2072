@@ -1,9 +1,11 @@
 ---
 import { entries, BASE_DOC, url } from '../lib/data.mjs';
+import { NAV_EN } from '../lib/i18n.mjs';
 import '../styles/global.css';
-const { title, active = '' } = Astro.props;
+const { title, active = '', locale = 'zh' } = Astro.props;
 const dataUrl = url('/data.json');
-const nav = [
+const isEn = locale === 'en';
+const navZh = [
   // 门户九区（D-066七区 + D-074增两区：R3裁定反对文集与文内文献各自独立成区）
   { href: url('/'), key: 'home', label: '首页' },
   { href: url('/read/'), key: 'read', label: '全文阅读' },
@@ -15,13 +17,31 @@ const nav = [
   { href: url('/games/'), key: 'games', label: '游戏' },
   { href: url('/discuss/'), key: 'discuss', label: '讨论' },
 ];
+// 英文导航与中文共用 url() 前缀助手，但落地路径统一加 /en/ 前缀（D-133：/en/ 完整镜像中文站结构）
+const nav = isEn
+  ? NAV_EN.map((n) => ({ ...n, href: url(n.key === 'home' ? '/en/' : `/en/${n.key}/`) }))
+  : navZh;
+const switchHref = isEn ? url('/') : url('/en/');
+const switchLabel = isEn ? '中文' : 'English';
+const pageTitle = isEn
+  ? (title ? `${title} · 2072 Knowledge Base` : '2072 Knowledge Base')
+  : (title ? `${title} · 2072 知识库` : '2072 知识库');
+const protoLine = isEn
+  ? `《2072》Knowledge Base · ${entries.length} entries · baseline ${BASE_DOC.replace('.md', '')}`
+  : `《2072》知识库 · ${entries.length} 词条 · 基准 ${BASE_DOC.replace('.md', '')}`;
+const footLine = isEn
+  ? 'All content on this site (including externally introduced material such as the Objections and In-World Documents sections) is licensed under'
+  : '本站全部内容（含反对文集与文内文献等外部引入内容）采用';
+const footLine2 = isEn
+  ? '(Attribution — NonCommercial — NoDerivatives) · © 2026 2072'
+  : '许可（署名 — 非商业性使用 — 禁止演绎）· © 2026 《2072》';
 ---
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang={isEn ? 'en' : 'zh-CN'}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>{title ? `${title} · 2072 知识库` : '2072 知识库'}</title>
+    <title>{pageTitle}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -35,14 +55,15 @@ const nav = [
         {nav.map((n) => (
           <a href={n.href} class={active === n.key ? 'active' : ''}>{n.label}</a>
         ))}
+        <a href={switchHref} class="lang-switch">{switchLabel}</a>
       </div>
-      <span class="proto">《2072》知识库 · {entries.length} 词条 · 基准 {BASE_DOC.replace('.md', '')}</span>
+      <span class="proto">{protoLine}</span>
     </nav>
     <main><slot /></main>
     <footer class="site-foot">
-      本站全部内容（含反对文集与文内文献等外部引入内容）采用
+      {footLine}
       <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hans" rel="license">CC BY-NC-ND 4.0</a>
-      许可（署名 — 非商业性使用 — 禁止演绎）· © 2026 《2072》
+      {footLine2}
     </footer>
     <div id="tooltip" hidden></div>
     <script define:vars={{ dataUrl }}>

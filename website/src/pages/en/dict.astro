@@ -1,0 +1,53 @@
+---
+import Base from '../../layouts/Base.astro';
+import { jianyu, byId, secMap, url } from '../../lib/data.mjs';
+
+const rows = Object.entries(jianyu)
+  .map(([id, r]) => {
+    const e = byId.get(id);
+    return {
+      id,
+      title: (e && e.title_en) || r.title,
+      notTranslated: !(e && e.title_en),
+      aliases: (r.aliases || []).filter((a) => a !== r.title),
+      seen: (r.seen_in || []).map((sec) => ({ sec, target: secMap.get(sec) || null })),
+    };
+  })
+  .sort((a, b) => a.id.localeCompare(b.id));
+---
+<Base title="Keyword Dictionary" active="entries" locale="en">
+  <div class="hero">
+    <h1>Keyword Dictionary</h1>
+    <p class="sub">
+      {rows.length} terms, all promoted to concept entries. The "seen in" column is regenerated at build time
+      (check_entries.py [J]); section numbers link to the corresponding chapter entry. Terms marked
+      <span class="tag">untranslated</span> show their Chinese title (English title not yet set).
+    </p>
+  </div>
+
+  <table class="dict-table">
+    <thead>
+      <tr><th>Term</th><th>Aliases</th><th>Seen in</th></tr>
+    </thead>
+    <tbody>
+      {rows.map((r) => (
+        <tr>
+          <td>
+            <a class="entry-link" href={url(`/en/entries/${r.id}/`)} data-id={r.id}>{r.title}</a>
+            {r.notTranslated && <span class="tag"> untranslated</span>}
+          </td>
+          <td class="aliases">{r.aliases.join(', ')}</td>
+          <td class="seen">
+            {r.seen.map((s) =>
+              s.target ? (
+                <a class="entry-link" href={url(`/en/entries/${s.target}/`)} data-id={s.target}>{s.sec}</a>
+              ) : (
+                <span class="noentry" title="This section is not included as an entry">{s.sec}</span>
+              )
+            )}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</Base>

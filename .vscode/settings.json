@@ -1,0 +1,35 @@
+{
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/*.pyc": true,
+    "**/.DS_Store": true,
+    "**/Thumbs.db": true,
+    "history/": true,
+    "website/node_modules": true,
+    "website/dist": true,
+    "website/.astro": true,
+    "website_prototype/site": true
+  },
+  "search.exclude": {
+    "**/__pycache__": true,
+    "history/": true,
+    "website/node_modules": true,
+    "website/dist": true,
+    "website/.astro": true,
+    "website/package-lock.json": true,
+    "website_prototype/site": true,
+    "website_prototype/entries.lock.json": true
+  },
+  "files.associations": {
+    "*.md": "markdown"
+  },
+  "markdown.preview.breaks": true,
+  "[markdown]": {
+    "editor.wordWrap": "on",
+    "editor.quickSuggestions": {
+      "comments": "off",
+      "strings": "off",
+      "other": "off"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { fulldocEn, url } from '../../../lib/data.mjs';
+const chapters = fulldocEn ? fulldocEn.chapters : [];
+---
+<Base title="Full Text" active="read" locale="en">
+  <header class="hero">
+    <h1>Full Text</h1>
+    <p class="sub">
+      A linear, chapter-by-chapter reading view of the full 84-section English translation (Preface, the four
+      Speed-Overview pages, and Parts One through Seven). Content is zero-rewritten from the translated merge;
+      the appendix, epilogue, and keyword dictionary are outside the current translation scope and are not
+      included here — see the <a class="entry-link" href={url('/read/')}>Chinese full text</a> for those.
+    </p>
+  </header>
+
+  {chapters.length === 0 && (
+    <p class="note">English full-text data not yet built — run build.py after the merged English file is present.</p>
+  )}
+
+  <div class="toc">
+    {chapters.map((ch) => (
+      <section class="toc-chapter">
+        <h2><a class="entry-link" href={url(`/en/read/${ch.slug}/`)}>{ch.title}</a></h2>
+        {ch.sections.length > 0 && (
+          <ul>
+            {ch.sections.map((s) => (
+              <li>
+                <a class="entry-link" href={url(`/en/read/${s.slug}/`)}>
+                  {s.sec_no && <span class="toc-no">{s.sec_no}</span>}{s.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    ))}
+  </div>
+</Base>

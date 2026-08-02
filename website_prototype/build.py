@@ -25,6 +25,16 @@ def _latest_base_doc():
     return versioned[-1][1]
 
 V149 = _latest_base_doc()  # 变量名沿用历史命名，实际指向当前最新版本基准文档
+
+# 英文全文层合并稿（D-114/D-115主要交付载体；D-132标题结构核验修复后可机械解析）。
+# 文件不存在时静默跳过英文全文渲染，不影响中文站构建（英文词条层frontmatter独立于本文件，见D-070）。
+EN_FULLTEXT = os.path.join(BASE, '..', '2072_英文版_正文层_合并稿_v1.md')
+
+def load_en_doc():
+    if not os.path.exists(EN_FULLTEXT):
+        return None
+    return open(EN_FULLTEXT, encoding='utf-8').read().split('\n')
+
 ENTRY_DIR = os.path.join(BASE, 'entries')
 OUT = os.path.join(BASE, 'site')
 EXT_WORKS = os.path.join(BASE, 'external_works.json')  # 外部作品登记表（N-1①，D-074）
@@ -105,6 +115,38 @@ def extract_section(lines, sec):
                 break
         elif re.match(r'^#{1,3}\s', l):
             if intro or not l.startswith('####'):
+                break
+        out.append(l)
+    return '\n'.join(out).strip()
+
+def extract_section_en(lines, sec):
+    """英文合并稿版 extract_section（D-132后可用：标题层级已订正为与节号深度一致的自然嵌套，
+    与中文源文"X.X.X.X形式上仍用###"的扁平惯例不同——见D-132记录的1.4.4.1个案）。
+    英文标题格式"## 4.9 Title"（普通空格，非中文的全角空格　），标题层级=句点数+1（## /### /####…）。
+    full/intro 语义与中文版一致，但边界判定改用真实标题深度（中文版#### 从未出现，故其逻辑对此无需处理）。"""
+    intro = sec.endswith('-intro')
+    full = sec.endswith('-full')
+    if intro:
+        sec = sec[:-6]
+    if full:
+        sec = sec[:-5]
+    own_hashes = sec.count('.') + 1
+    pat = re.compile(r'^#{%d}\s+%s(?:\s|$)' % (own_hashes, re.escape(sec)))
+    start = None
+    for i, l in enumerate(lines):
+        if pat.match(l):
+            start = i + 1
+            break
+    if start is None:
+        return None
+    out = []
+    for l in lines[start:]:
+        hm = re.match(r'^(#{1,6})\s', l)
+        if hm:
+            if full:
+                if len(hm.group(1)) <= own_hashes:
+                    break
+            else:
                 break
         out.append(l)
     return '\n'.join(out).strip()
@@ -294,6 +336,7 @@ def index_page(entries):
 
 def main():
     lines = load_v149()
+    en_lines = load_en_doc()
     entries = [parse_entry(p) for p in sorted(glob.glob(os.path.join(ENTRY_DIR, '*.md')))]
     id2entry = {e['id']: e for e in entries}
     sec_map = {}
@@ -340,6 +383,17 @@ def main():
         h = link_refs(h, sec_map, stats, e['id'])
         h = link_terms(h, alias_map, e['id'], stats)
         bodies[e['id']] = h
+
+    # 英文正文层（D-132后可解析；仅覆盖84节全文英译范围内的extract型词条，
+    # 概念词条等无extract字段的body不在本轮翻译范围内，留null由渲染层回退中文并提示未译）。
+    # 不做link_refs/link_terms：中文正则按"见X.X节"格式设计，对英文"(see X.X)"式表述天然不匹配，留空不误报。
+    bodies_en = {}
+    if en_lines:
+        for e in entries:
+            if e.get('extract'):
+                sec_en = extract_section_en(en_lines, e['extract'])
+                if sec_en is not None:
+                    bodies_en[e['id']] = md_to_html(sec_en)
 
     # 事件词条接口声明字段：演练机制/可替换性/反向义务同样过节号链接解析（D-046③：真实超链接，构建时自动校验）
     ifaces = {}
@@ -425,6 +479,7 @@ def main():
         # 外部作品指针（N-1①）：被指向词条附带相关反对文/文献引用
         item['external_works'] = works_by_entry.get(e['id'], [])
         item['body_html'] = bodies[e['id']]
+        item['body_en_html'] = bodies_en.get(e['id'])
         if e['id'] in ifaces:
             item['interface_html'] = ifaces[e['id']]
         item['backlinks'] = sorted(backlinks.get(e['id'], set()))
@@ -517,6 +572,71 @@ def main():
     n_secs = sum(len(c['sections']) for c in fd_chapters)
     print(f'全文阅读视图：{len(fd_chapters)} 章 / {n_secs} 节 → site/fulldoc.json'
           f'（节号链接解析 {len(fd_stats["resolved"])}，未收录 {len(set(s for _, s in fd_stats["unresolved"]))} 个节号，术语链接 {fd_stats["term_links"]} 处）')
+
+    # ---------- fulldoc_en.json：英文全文阅读视图（D-132后可用；仅覆盖已译范围——前言+速览+第一至七部分，
+    # 无附录/结语/词典，因D-099等裁定明确附录不在84节翻译范围内，词典已由概念词条承接不单独翻译）。
+    # slug 方案刻意与中文版一致（part1…part7/preface/overview/overview-N/X-Y），供将来同页语言切换复用。 ----------
+    if en_lines:
+        PART_WORD_EN = {'One': 1, 'Two': 2, 'Three': 3, 'Four': 4, 'Five': 5, 'Six': 6, 'Seven': 7}
+        OV_WORD_EN = {'One': 1, 'Two': 2, 'Three': 3, 'Four': 4}
+        def _chapter_slug_en(title):
+            if title.startswith('Preface'):
+                return 'preface'
+            if title.startswith('Speed-Overview Page'):
+                return 'overview'
+            m = re.match(r'^Part (One|Two|Three|Four|Five|Six|Seven):', title)
+            if m:
+                return f'part{PART_WORD_EN[m.group(1)]}'
+            return None
+        chapters_en, cur_e, cursec_e = [], None, None
+        for l in en_lines:
+            m1 = re.match(r'^#\s+(.*)$', l)
+            m2 = re.match(r'^##\s+(.*)$', l) if not m1 else None
+            if m1:
+                cur_e = {'title': m1.group(1).strip(), 'intro': [], 'sections': []}
+                chapters_en.append(cur_e)
+                cursec_e = None
+                continue
+            if m2 and cur_e is not None:
+                cursec_e = {'title': m2.group(1).strip(), 'lines': []}
+                cur_e['sections'].append(cursec_e)
+                continue
+            (cursec_e['lines'] if cursec_e is not None else cur_e['intro'] if cur_e is not None else []).append(l)
+        fd_en_chapters = []
+        for ch in chapters_en:
+            cslug = _chapter_slug_en(ch['title'])
+            if cslug is None:
+                continue
+            fc = {'slug': cslug, 'title': ch['title'],
+                  'intro_html': md_to_html('\n'.join(ch['intro']).strip()),
+                  'sections': []}
+            for s in ch['sections']:
+                mm = re.match(r'^(\d+\.\d+)\s+(.*)$', s['title'])
+                mo = re.match(r'^Speed-Overview (One|Two|Three|Four):\s*(.*)$', s['title'])
+                if mm:
+                    sec_no, stitle = mm.group(1), mm.group(2)
+                    sslug = sec_no.replace('.', '-')
+                elif mo:
+                    sec_no, stitle = f'Overview {mo.group(1)}', mo.group(2)
+                    sslug = f'overview-{OV_WORD_EN[mo.group(1)]}'
+                else:
+                    sec_no, stitle = '', s['title']
+                    sslug = f'{cslug}-s{len(fc["sections"])+1}'
+                fc['sections'].append({'slug': sslug, 'sec_no': sec_no, 'title': stitle,
+                                        'html': md_to_html('\n'.join(s['lines']).strip())})
+            fd_en_chapters.append(fc)
+        fulldoc_en = {
+            'built_from': f'{os.path.basename(EN_FULLTEXT)}（构建产物，勿手工编辑；英文全文阅读视图，内容零改写；'
+                           f'覆盖范围=前言+速览+第一至七部分，无附录/结语/词典）',
+            'base_doc': os.path.basename(EN_FULLTEXT),
+            'chapters': fd_en_chapters,
+        }
+        with open(os.path.join(OUT, 'fulldoc_en.json'), 'w', encoding='utf-8') as f:
+            json.dump(fulldoc_en, f, ensure_ascii=False, indent=1)
+        n_secs_en = sum(len(c['sections']) for c in fd_en_chapters)
+        print(f'英文全文阅读视图：{len(fd_en_chapters)} 章 / {n_secs_en} 节 → site/fulldoc_en.json')
+    else:
+        print('英文合并稿未找到，跳过 fulldoc_en.json（不影响中文站构建）')
 
     import sqlite3, tempfile, shutil
     dbp = os.path.join(OUT, 'entries.db')

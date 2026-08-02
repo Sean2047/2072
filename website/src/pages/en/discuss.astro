@@ -1,0 +1,41 @@
+---
+import Base from '../../layouts/Base.astro';
+import { giscus } from '../../lib/site.config.mjs';
+const enabled = giscus.repoId && giscus.categoryId;
+---
+<Base title="Discuss" active="discuss" locale="en">
+  <header class="hero">
+    <h1>Discuss</h1>
+    <p class="sub">Questions, objections, and extrapolations about the worldbuilding are welcome here (powered by GitHub Discussions; a GitHub account is required to post).</p>
+  </header>
+
+  {enabled ? (
+    <div class="giscus-wrap">
+      <script
+        src="https://giscus.app/client.js"
+        data-repo={giscus.repo}
+        data-repo-id={giscus.repoId}
+        data-category={giscus.category}
+        data-category-id={giscus.categoryId}
+        data-mapping={giscus.mapping}
+        data-strict="0"
+        data-reactions-enabled="1"
+        data-emit-metadata="0"
+        data-input-position="top"
+        data-theme="light"
+        data-lang="en"
+        crossorigin="anonymous"
+        async
+      />
+    </div>
+  ) : (
+    <div class="plan-body">
+      <p>Comments are not yet open.</p>
+      <p class="note">
+        (Maintenance note: the discussion area is built on giscus. Setup steps — enable Discussions in the
+        repo's Settings → install the giscus App → get repoId/categoryId from giscus.app → fill them into
+        website/src/lib/site.config.mjs and redeploy.)
+      </p>
+    </div>
+  )}
+</Base>

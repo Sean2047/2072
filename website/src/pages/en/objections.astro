@@ -1,0 +1,44 @@
+---
+import Base from '../../layouts/Base.astro';
+import { externalWorks, url } from '../../lib/data.mjs';
+const works = externalWorks.filter((w) => w.category === '反对');
+---
+<Base title="Objections" active="objections" locale="en">
+  <header class="hero">
+    <h1>Objections</h1>
+    <p class="sub">In preparation · Why 2072 might be wrong</p>
+  </header>
+
+  <div class="plan-body">
+    <p>
+      The main text is a deep extrapolation of a single most-likely scenario, and its load-bearing assumptions
+      deserve to be attacked in earnest. This section collects systematic rebuttals of those assumptions, in a
+      register modeled on the Anti-Federalist Papers: each piece first reconstructs the position it criticizes
+      in its strongest form, then presses a challenge against a specific mechanism at a specific section number,
+      and closes with a decidable test condition — no toothless "too optimistic / too pessimistic" verdicts.
+    </p>
+    <p>
+      Rebuttals are drafted by an independent AI and accepted by the author before publication, and stand
+      independent of the main text: the main text is not revised in response to a rebuttal, and a rebuttal is
+      not softened because of the main text. Entries and chapters under criticism display a link back to this
+      section.
+    </p>
+
+    {works.length > 0 && (
+      <div class="scene-list">
+        {works.map((w) => (
+          <div class="scene-card">
+            <h3>{w.status === '已发布' && w.url ? <a href={w.url}>{w.title}</a> : w.title}</h3>
+            <p>{w.summary}</p>
+            <span class={`fstatus ${w.status === '已发布' ? 'on' : 'off'}`}>{w.status === '已发布' ? 'Published' : 'Planned'}</span>
+          </div>
+        ))}
+      </div>
+    )}
+
+    <p>
+      In the meantime, consider reading the <a class="entry-link" href={url('/en/read/')}>full text</a> —
+      especially its self-declared methodological limitations, which are the starting point for the pieces here.
+    </p>
+  </div>
+</Base>

@@ -1,0 +1,43 @@
+---
+import Base from '../../layouts/Base.astro';
+import { url } from '../../lib/data.mjs';
+
+// 场景正文暂不公开（作者裁定：先占位），此处仅列篇目预告（英译标题，与zh版stories.astro的四篇一一对应）
+const scenes = [
+  { title: 'Undersea Equipment Inspection', hint: 'A deep-sea mining town · a routine shift' },
+  { title: 'Training Pod · Lunar Base', hint: 'Between the simulation pod and a forward base' },
+  { title: 'Ground Traffic Control Center', hint: 'One shift inside the traffic control system' },
+  { title: 'Six Seconds', hint: 'A single moment in the Turbulent Period' },
+];
+---
+<Base title="Stories" active="stories" locale="en">
+  <header class="hero">
+    <h1>Stories</h1>
+    <p class="sub">In preparation · Fiction and scene writing set in the 2072 world</p>
+  </header>
+
+  <div class="plan-body">
+    <p>
+      The worldbuilding document handles mechanism and extrapolation; stories put people inside it.
+      The fiction direction focuses on the micro-experience of the Turbulent Period: how large mechanisms land
+      on specific individuals. The scene fragments below have completed a first draft and will be published
+      progressively after editing.
+    </p>
+
+    <div class="scene-list">
+      {scenes.map((s) => (
+        <div class="scene-card">
+          <h3>{s.title}</h3>
+          <p>{s.hint}</p>
+          <span class="fstatus off">Being edited</span>
+        </div>
+      ))}
+    </div>
+
+    <p>
+      In the meantime, feel free to read the <a class="entry-link" href={url('/en/read/')}>full text</a>,
+      or enter specific historical extrapolations through the event-layer entries in the
+      <a class="entry-link" href={url('/en/entries/')}>Entry Library</a>.
+    </p>
+  </div>
+</Base>
