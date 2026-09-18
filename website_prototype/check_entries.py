@@ -7,7 +7,7 @@
 
 检查项:
   [S] frontmatter schema（必填字段、取值域、ID 唯一性）
-  [L] layer 与重整工作文件第2节分派清单对账
+  [L] layer 与《2072_节级归属清单.md》分派清单对账（D-134起改读独立稳定文件，不再读工作文件）
   [D] 原文漂移检测（extract 哈希 vs entries.lock.json 基线）
   [R] 引用分级（真悬空=节号在 v149 不存在，报错；待切分=存在但无词条，提示）
   [C] 切分进度对账（按分派清单统计已切分/待切分）
@@ -61,12 +61,12 @@ def domain_valid(d):
         return True  # 清单缺失时不阻塞（已告警）
     return d in DOMAIN_WHITELIST
 
+ASSIGNMENT_FILE = os.path.join(PROJ, '2072_节级归属清单.md')
+
 def latest_workfile():
-    cands = glob.glob(os.path.join(PROJ, '2072_重整工作文件_v*.md'))
-    def ver(p):
-        m = re.search(r'_v(\d+)\.md$', p)
-        return int(m.group(1)) if m else -1
-    return max(cands, key=ver) if cands else None
+    """[L] 对账基准文件。D-134起改为固定读取独立的节级归属清单文件（不再随
+    工作文件版本号漂移），工作文件本身只保留待处理事项，不再承载该表格。"""
+    return ASSIGNMENT_FILE if os.path.exists(ASSIGNMENT_FILE) else None
 
 def parse_assignment(path):
     """解析第2节归属清单：{节号: layer}。决定归属取单元格内首个 理论|技术|事件。
@@ -106,7 +106,7 @@ def main():
     wf = latest_workfile()
     amap = parse_assignment(wf) if wf else {}
     if not amap:
-        warns.append('[L] 未能从重整工作文件解析分派清单，layer 对账跳过')
+        warns.append('[L] 未能从节级归属清单文件（2072_节级归属清单.md）解析分派清单，layer 对账跳过')
 
     # [S] schema
     ids = {}
