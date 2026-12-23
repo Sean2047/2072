@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>You Can't Explain Your Own Street</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300;6..72,400;6..72,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#E6E9EA;
+    --paper-deep:#DBE0E1;
+    --ink:#171F23;
+    --muted:#5A686E;
+    --rule:#C2CACC;
+    --sci:#1F5F7A;
+    --tech:#7A5716;
+    --soc:#6B3A57;
+    --serif:"Newsreader",Georgia,"Times New Roman",serif;
+    --sans:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--serif);font-size:19px;line-height:1.6;
+  }
+  .wrap{max-width:44rem;margin:0 auto;padding:clamp(2rem,6vw,4rem) clamp(1.25rem,5vw,2rem) 6rem}
+  p{margin:0 0 1.05em}
+  p:last-child{margin-bottom:0}
+
+  /* ---------- cold open ---------- */
+  .probe-intro{
+    font-family:var(--sans);font-size:.95rem;line-height:1.55;
+    color:var(--muted);max-width:38ch;margin-bottom:2.25rem;
+  }
+  .probe-intro b{color:var(--ink);font-weight:600;display:block;font-size:1.05rem;margin-bottom:.25em}
+
+  .q{border-top:1px solid var(--rule);padding:1.4rem 0}
+  .q:last-of-type{border-bottom:1px solid var(--rule)}
+  .q p{font-size:1.12rem;line-height:1.5;max-width:44ch;margin-bottom:.9em}
+
+  .choices{display:flex;gap:.5rem;flex-wrap:wrap}
+  .choices button{
+    font-family:var(--sans);font-size:.88rem;font-weight:500;
+    background:none;color:var(--ink);
+    border:1px solid var(--rule);padding:.42rem .85rem;
+    cursor:pointer;border-radius:1.2rem;
+  }
+  .choices button:hover{border-color:var(--muted)}
+  .choices button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  .choices button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .q.done .choices button:not([aria-pressed="true"]){opacity:.4}
+
+  .resp{
+    display:none;margin-top:1.1rem;padding:.95rem 1.15rem;
+    background:var(--paper-deep);border-left:3px solid var(--accent,var(--rule));
+    max-width:50ch;animation:fade .35s ease;
+  }
+  .resp.on{display:block}
+  .resp h5{
+    font-family:var(--sans);font-size:.82rem;font-weight:600;
+    color:var(--accent,var(--ink));margin:0 0 .35em;
+  }
+  .resp p{font-size:.98rem;line-height:1.55;margin:0 0 .6em}
+  .resp p:last-child{margin:0}
+  .resp.no p{font-style:italic;color:var(--muted)}
+
+  .verdict{
+    margin-top:1.75rem;padding:1.4rem 1.5rem;background:var(--paper-deep);
+    display:none;animation:fade .5s ease;
+  }
+  .verdict.on{display:block}
+  .verdict strong{font-size:1.2rem;font-weight:500;display:block;margin-bottom:.5em}
+  .verdict p{font-size:1rem;max-width:52ch}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* ---------- headline ---------- */
+  .head{margin-top:clamp(3rem,8vw,4.5rem)}
+  h1{
+    font-weight:400;font-size:clamp(2.1rem,7.5vw,3.4rem);line-height:1.05;
+    letter-spacing:-.018em;margin:0 0 1.2rem;max-width:15ch;
+  }
+  .head p{max-width:60ch}
+
+  /* ---------- tools ---------- */
+  .tools{margin:clamp(2.5rem,7vw,3.5rem) 0;padding-top:1.6rem;border-top:2px solid var(--ink)}
+  .tools h2{font-family:var(--sans);font-size:.94rem;font-weight:600;margin:0 0 1.4rem}
+  .tool{padding-left:1.05rem;border-left:2px solid var(--rule);margin-bottom:1.3rem;max-width:57ch}
+  .tool:last-child{margin-bottom:0}
+  .tool b{font-weight:500}
+  .tool span{display:block;font-size:.95rem;color:var(--muted);margin-top:.1em}
+
+  /* ---------- classes ---------- */
+  .classes{margin-top:clamp(3rem,8vw,4.5rem)}
+  .lede{max-width:59ch;margin-bottom:2rem}
+  .kind{border-top:1px solid var(--rule);padding:1.5rem 0}
+  .kind:last-of-type{border-bottom:1px solid var(--rule)}
+  details{margin:0}
+  summary{list-style:none;cursor:pointer;display:block;position:relative;padding-right:2rem}
+  summary::-webkit-details-marker{display:none}
+  summary::after{
+    content:"+";position:absolute;right:0;top:.02em;
+    font-family:var(--sans);font-size:1.35rem;line-height:1;color:var(--muted);
+  }
+  details[open] > summary::after{content:"\2013"}
+  summary:focus-visible{outline:2px solid var(--ink);outline-offset:5px}
+  .kind-name{font-size:clamp(1.45rem,4.5vw,1.9rem);line-height:1.15;letter-spacing:-.012em;display:block}
+  .kind-what{
+    display:block;font-family:var(--sans);font-size:.93rem;line-height:1.5;
+    color:var(--muted);margin-top:.4em;max-width:50ch;
+  }
+  .kind-body{margin-top:1.5rem;padding-left:1.05rem;border-left:3px solid var(--accent,var(--rule));animation:fade .35s ease}
+  .kind-body > p{max-width:57ch}
+  .trains{margin:1.3rem 0 1.8rem;max-width:57ch}
+  .trains h3{font-family:var(--sans);font-size:.9rem;font-weight:600;margin:0 0 .3em;color:var(--accent,var(--ink))}
+  .trains p{font-size:1rem;margin:0 0 .8em}
+  .trains p:last-child{margin:0}
+
+  /* ---------- examples ---------- */
+  .ex{border-top:1px solid var(--rule);padding:1.1rem 0}
+  .ex:last-child{padding-bottom:.2rem}
+  .ex summary::after{font-size:1.15rem;color:var(--accent,var(--muted))}
+  .obs{display:block;font-size:1.05rem;line-height:1.5;max-width:46ch}
+  .tag{
+    display:inline-block;font-family:var(--sans);font-size:.75rem;font-weight:600;
+    color:var(--accent);border:1px solid var(--accent);border-radius:1rem;
+    padding:.05rem .5rem;margin-bottom:.5rem;
+  }
+  .think{display:block;font-family:var(--sans);font-size:.85rem;color:var(--muted);margin-top:.45em}
+  .ex-body{margin-top:1.1rem;animation:fade .35s ease}
+  .beat{margin-bottom:1rem;max-width:53ch}
+  .beat:last-child{margin-bottom:0}
+  .beat h4{font-family:var(--sans);font-size:.85rem;font-weight:600;color:var(--accent,var(--ink));margin:0 0 .18em}
+  .beat p{font-size:1rem;margin:0}
+  .beat ul{margin:0;padding-left:1.05rem;font-size:1rem}
+  .beat li{margin-bottom:.25em}
+  .beat li:last-child{margin-bottom:0}
+  .move{border-top:1px dotted var(--rule);padding-top:.85rem}
+  .move h4{font-family:var(--serif);font-size:1rem;font-weight:500;font-style:italic}
+
+  /* ---------- close ---------- */
+  .close{margin-top:clamp(3.5rem,9vw,5rem);padding-top:1.9rem;border-top:2px solid var(--ink)}
+  .close h2{font-weight:400;font-size:clamp(1.45rem,4.5vw,1.9rem);line-height:1.15;letter-spacing:-.012em;margin:0 0 1rem;max-width:22ch}
+  .close p{max-width:57ch}
+  .ask{margin-top:1.8rem;padding:1.3rem 1.4rem;background:var(--paper-deep)}
+  .ask q{font-size:1.2rem;font-style:italic;quotes:"\201C" "\201D"}
+  .ask p{font-size:.97rem;color:var(--muted);margin:.55em 0 0;max-width:52ch}
+
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ================= COLD OPEN ================= -->
+  <section class="probe">
+    <p class="probe-intro">
+      <b>Three things you have walked past for years.</b>
+      No searching. Just answer honestly: could you explain it right now, out loud, to someone else?
+    </p>
+
+    <div class="q" data-q="1" style="--accent:var(--sci)">
+      <p>There is a clear gap in front of a boiling kettle. The white plume only starts a couple of centimetres out from the spout.</p>
+      <div class="choices">
+        <button type="button" aria-pressed="false" data-v="1">I can explain it</button>
+        <button type="button" aria-pressed="false" data-v="0">I can't</button>
+      </div>
+      <div class="resp yes">
+        <h5>Check yourself against this</h5>
+        <p>What leaves the spout is water vapour — a gas, and completely invisible. It stays invisible while it's hot. A centimetre or two out it mixes with cooler room air, drops below the dew point and condenses into tiny liquid droplets, and those droplets scatter light. So the white plume is liquid water. The actual steam is the part you can't see.</p>
+        <p>Two things to check in your own version: did you say the white stuff is liquid rather than gas, and did your explanation account for why the gap has a length at all?</p>
+      </div>
+      <div class="resp no">
+        <p>Fair. You've boiled maybe ten thousand kettles, and not one of them ever volunteered an explanation either.</p>
+      </div>
+    </div>
+
+    <div class="q" data-q="2" style="--accent:var(--tech)">
+      <p>The wooden utility pole on your street has stood out in the rain for forty years. Untreated wood outdoors rots in about five.</p>
+      <div class="choices">
+        <button type="button" aria-pressed="false" data-v="1">I can explain it</button>
+        <button type="button" aria-pressed="false" data-v="0">I can't</button>
+      </div>
+      <div class="resp yes">
+        <h5>Check yourself against this</h5>
+        <p>Water doesn't rot wood. Fungi do, and they need moisture, oxygen and warmth all at once. The pole was pressure-treated with a preservative — creosote for most of the last century, copper-based compounds more recently — which makes the wood poisonous to them.</p>
+        <p>That also predicts where it fails: at the groundline, the few inches just above and below the soil, because that is the one band with plenty of water and plenty of air. The buried tip is too airless, the top too dry. Check your version: did you name an organism rather than "the weather", and did you know which part goes first?</p>
+      </div>
+      <div class="resp no">
+        <p>Fair. It's had forty years to bring it up and hasn't said a word.</p>
+      </div>
+    </div>
+
+    <div class="q" data-q="3" style="--accent:var(--soc)">
+      <p>Two gas stations face each other across one street. One is always a few cents higher — and it's always the same one.</p>
+      <div class="choices">
+        <button type="button" aria-pressed="false" data-v="1">I can explain it</button>
+        <button type="button" aria-pressed="false" data-v="0">I can't</button>
+      </div>
+      <div class="resp yes">
+        <h5>So what is this question about?</h5>
+        <p>It isn't about two gas stations. It's about this: with a competitor standing thirty metres away, how does a price gap hold for months without closing?</p>
+        <p>Once you put it that way, you are also asking it about supermarkets, airlines, the two coffee shops on your block, and the salary difference between two offers sitting in front of you.</p>
+        <p>So check what you said a moment ago: were you explaining <em>this street</em>, or this <em>kind of situation</em>? With people, naming what the question is about matters more than the evidence — because the evidence is usually cheap, and the same facts will happily support three different stories.</p>
+      </div>
+      <div class="resp no">
+        <p>Nobody can. Not you, not a search engine, not the people setting the prices. This one isn't a hole in your knowledge — it's a different species of question, and it's the reason the rest of this page exists.</p>
+      </div>
+    </div>
+
+    <div class="verdict" id="verdict">
+      <strong id="score"></strong>
+      <p>Now try actually saying one of them out loud, all the way through. For most people the number drops.</p>
+      <p>And the third one is different from the other two. Nobody can look that one up. There is no page about your street. That difference is the most useful thing on this page.</p>
+    </div>
+  </section>
+
+  <!-- ================= HEADLINE ================= -->
+  <header class="head">
+    <h1>You can't explain your own street.</h1>
+    <p>This isn't a gap in your education. Nothing was hiding those three things from you. You have had thousands of chances to notice each one, and the reason you didn't is worth understanding, because it is still running right now.</p>
+    <p>The mind marks something as understood when it becomes <em>predictable</em>, not when it becomes explicable. The pole has never fallen on you. Prediction: perfect. File: closed. The question never opens.</p>
+    <p>Which produces a genuinely strange result — the things you have looked at longest are the things you can explain least. You ask more questions in a foreign city than at home, and the foreign city is not more complicated. So the skill worth having isn't curiosity, which nobody can summon on command. It's the smaller, more mechanical act of prying a familiar thing back open.</p>
+  </header>
+
+  <!-- ================= TOOLS ================= -->
+  <section class="tools">
+    <h2>Three ways to pry</h2>
+    <div class="tool">
+      <b>Change the scale.</b>
+      <span>Look much closer or much wider than usual. The pole is one object at arm's length, and a forty-year war between chemistry and fungus at the millimetre.</span>
+    </div>
+    <div class="tool">
+      <b>Change the role.</b>
+      <span>Stop being the person walking past. Become the person who had to build it, pay for it, or decide it. What were they afraid of?</span>
+    </div>
+    <div class="tool">
+      <b>Ask for the default.</b>
+      <span>If nobody had done anything at all, what would have happened? If the answer is "something worse", then somebody intervened — and now you have a question.</span>
+    </div>
+  </section>
+
+  <!-- ================= CLASSES ================= -->
+  <section class="classes">
+    <p class="lede">Your three answers above were not three answers to the same kind of question. They were three different kinds, and each one rewards a different move — and builds a different thing in you.</p>
+
+    <!-- ---- SCIENCE ---- -->
+    <div class="kind" style="--accent:var(--sci)">
+      <details>
+        <summary>
+          <span class="kind-name">Questions about nature</span>
+          <span class="kind-what">Somebody already knows the answer. What you walk away with is <em>knowledge</em> — not "I've heard of that", but the kind you can't walk past again.</span>
+        </summary>
+        <div class="kind-body">
+          <p>These have real answers, already written down somewhere. That makes them the easiest of the three, and the reason most people who decide to be curious never get to the other two.</p>
+
+          <div class="trains">
+            <h3>What you get</h3>
+            <p>Real knowledge, and the good kind spreads on its own. Work out the kettle and you have also worked out your breath in winter, a fogged bathroom mirror, and the clouds. One afternoon, four things you'll never see the same way.</p>
+            <p>Some answers do that and some don't. The ones that only ever explain the one thing you asked about were cheap questions. You'll start to feel the difference quickly.</p>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="tag">from the test</span>
+                <span class="obs">The clear gap in front of the kettle.</span>
+                <span class="think">Now here's how you'd open it.</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>Where it opens</h4>
+                  <p>Ask for the default. If the white stuff were simply what comes out of the spout, it would be white from the moment it left. It isn't. So whatever is in the gap and whatever is in the plume are not the same substance.</p>
+                </div>
+                <div class="beat">
+                  <h4>What to ask next</h4>
+                  <ul>
+                    <li>What has to happen inside that gap for the plume to appear?</li>
+                    <li>Is the gap longer in a warm room or a cold one? Guess first, then check.</li>
+                    <li>Your breath in winter, a fogged mirror, a cloud in the sky — one story or three?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>Then test the reach</h4>
+                  <p>If one mechanism covers the kettle, the window and the sky, you've found something worth keeping. Go and check the third case instead of assuming it.</p>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="obs">The spots of light under a leafy tree are round. The gaps between the leaves are not.</span>
+                <span class="think">Try it yourself before opening.</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>Where it opens</h4>
+                  <p>Change the scale. Each gap is tiny compared with its distance to the ground. So stop asking what the gap looks like, and ask what the bright spot is a picture <em>of</em>.</p>
+                </div>
+                <div class="beat">
+                  <h4>What to ask next</h4>
+                  <ul>
+                    <li>What decides how big a spot is?</li>
+                    <li>Hold paper near the leaves and lower it slowly — what changes, and at what point?</li>
+                    <li>What would the spots look like during a partial eclipse?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>Then test the reach</h4>
+                  <p>Name three other places this mechanism should show up. Go check one. If you can't name three, you have a fact, not a mechanism.</p>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="obs">A cup changes pitch as it fills — and hot water sounds different from cold.</span>
+                <span class="think">Try it yourself before opening.</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>Where it opens</h4>
+                  <p>You've heard this several thousand times and never once filed it as information. Change the role: if you had to tell someone who can't see the cup when to stop pouring, what exactly are you telling them to listen for?</p>
+                </div>
+                <div class="beat">
+                  <h4>What to ask next</h4>
+                  <ul>
+                    <li>Does the pitch rise or fall as it fills? Commit before you test.</li>
+                    <li>Does the shape of the cup matter?</li>
+                    <li>Hot versus cold in the same cup — is it the pitch that differs, or something else?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>Then test the reach</h4>
+                  <p>Where else does sound tell you the size of a space you can't see? Bottles, rooms, instruments, knocking on a wall to find the stud.</p>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- ---- TECHNOLOGY ---- -->
+    <div class="kind" style="--accent:var(--tech)">
+      <details>
+        <summary>
+          <span class="kind-name">Questions about made things</span>
+          <span class="kind-what">This didn't grow. Somebody made it this way on purpose. What you walk away with is <em>solutions</em> — other people's, borrowable.</span>
+        </summary>
+        <div class="kind-body">
+          <p>Behind every made thing is a person who had a problem and had to decide something. You don't need any technical background to ask about them. You only need to remember that somebody is standing behind the object.</p>
+
+          <div class="trains">
+            <h3>What you get</h3>
+            <p>A growing pile of other people's solutions, and they turn out to repeat. Rot, rust, sun damage, corrosion — same problem underneath: stop something slow from eating your thing over decades. Once you've taken apart a few cases you stop facing a blank page. Change the material. Put a barrier on it. Feed it something cheap so it doesn't eat something expensive. Replace it on a schedule. Or let it be damaged and make replacing it cheap.</p>
+            <p>Five moves, and you got them from a utility pole.</p>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="tag">from the test</span>
+                <span class="obs">The forty-year-old wooden pole.</span>
+                <span class="think">Now here's how you'd open it.</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>Where it opens</h4>
+                  <p>Ask for the default. Untreated, it should have been mush decades ago. It isn't. Therefore something was done to it — by someone, at a cost, for a reason.</p>
+                </div>
+                <div class="beat">
+                  <h4>What to ask next</h4>
+                  <ul>
+                    <li>Which part fails first — the top, the middle, or the few inches right at ground level? Why that part?</li>
+                    <li>What is actually eating the wood? Water isn't an organism.</li>
+                    <li>What was the treatment, and who paid for it: the utility, or you?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>Then ask who decided</h4>
+                  <p>Somebody chose wood over steel and concrete, and had to defend that choice to somebody else. What did he have plenty of, and what was he short of?</p>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="obs">Red is at the top of every vertical traffic light on earth.</span>
+                <span class="think">Try it yourself before opening.</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>Where it opens</h4>
+                  <p>Change the role. You're writing the specification in 1920, and the order will be fixed forever. What failure are you protecting against that colour alone doesn't cover?</p>
+                </div>
+                <div class="beat">
+                  <h4>What to ask next</h4>
+                  <ul>
+                    <li>Who is put at risk if position carries no meaning at all?</li>
+                    <li>What happens to a light outdoors that leaves position readable when colour isn't?</li>
+                    <li>Countries that hang lights sideways still agree internally on which end. Why does agreeing matter more than which end they picked?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>Then ask who decided</h4>
+                  <p>Whoever fixed this order was imagining a specific accident that hadn't happened yet. Try to picture the accident he was picturing.</p>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="obs">The plastic ring left on the bottle neck after you twist the cap off.</span>
+                <span class="think">Try it yourself before opening.</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>Where it opens</h4>
+                  <p>It costs a fraction of a cent. Multiply by a few hundred billion bottles a year. Somebody thinks that bill is worth paying, and it isn't you.</p>
+                </div>
+                <div class="beat">
+                  <h4>What to ask next</h4>
+                  <ul>
+                    <li>What does the ring do that the cap alone can't?</li>
+                    <li>Who is being protected — the buyer, the seller, or the regulator?</li>
+                    <li>Newer bottles keep the cap tethered to the ring. Who wanted that, and why now?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>Then ask who decided</h4>
+                  <p>Trace one odd detail back to the person who asked for it. Almost every strange feature on a mass-produced object is somebody's requirement, and somebody had to win an argument to get it there.</p>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- ---- SOCIETY ---- -->
+    <div class="kind" style="--accent:var(--soc)">
+      <details>
+        <summary>
+          <span class="kind-name">Questions about people</span>
+          <span class="kind-what">There is no answer, and nobody can look it up. What you walk away with is <em>judgement</em> — and every decision that will actually matter in your life has this shape.</span>
+        </summary>
+        <div class="kind-body">
+          <p>Why your bus was late today cannot be searched. There's no page about your route. Several things are going wrong at once and nobody knows their weights — and the system reacts to being watched, because a driver who knows he's being timed drives differently.</p>
+          <p>So the first move isn't to gather facts. It's to say what the question is even about. One late bus is nearly useless; "does this route often run late" is a question you can actually work on. Get that wrong and no amount of evidence saves you, because with people the same facts will happily support three different stories.</p>
+
+          <div class="trains">
+            <h3>What you get</h3>
+            <p>Judgement, which is worth being blunt about: nearly every decision that will shape your life has this shape. What to study. Whether to take the offer. Whether the people running this place know what they're doing. Whether to stay with someone. No answer key, no waiting until you're sure, and school will not test you on a single one.</p>
+            <p>Practising on a queue or a gas station costs you nothing. Say what the question is about, guess before you look, and decide in advance what would prove you wrong. That last part is the whole thing — without it you're not investigating, you're collecting reasons for what you already believed.</p>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="tag">from the test</span>
+                <span class="obs">The two gas stations, and the gap that never flips.</span>
+                <span class="think">Now here's how you'd open it.</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>Where it opens</h4>
+                  <p>A difference on one day is noise. The stability is the fact. Anything that holds for months is being held in place by something.</p>
+                </div>
+                <div class="beat">
+                  <h4>What to ask next</h4>
+                  <ul>
+                    <li>Does the gap survive when prices swing hard in both directions?</li>
+                    <li>Is one side easier to turn into, or easier to leave?</li>
+                    <li>Do they move on the same day, or does one always go first?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>Then predict, then look</h4>
+                  <p>Predict the size and direction of the gap next week. Then name the event that would break your explanation — new ownership, a new road, a third station — and watch for it.</p>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="obs">The pickup line at school starts forming twenty-five minutes before the bell.</span>
+                <span class="think">Try it yourself before opening.</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>Where it opens</h4>
+                  <p>Everyone in the line is also a cause of the line. Ask what the first car was optimising for — then ask what the second car saw when it pulled up.</p>
+                </div>
+                <div class="beat">
+                  <h4>What to ask next</h4>
+                  <ul>
+                    <li>How much earlier does the first car arrive when it rains?</li>
+                    <li>Has the line grown across the school year, or is it stable?</li>
+                    <li>If the school announced that arriving early gained you nothing, would anything change?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>Then predict, then look</h4>
+                  <p>Write down how early the first car will arrive tomorrow, and how sure you are. Then go and see. Then write down what result would tell you your explanation is wrong.</p>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="obs">One storefront on the block turns over every year. The shop next door has been there thirty years.</span>
+                <span class="think">Try it yourself before opening.</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>Where it opens</h4>
+                  <p>Same street, same foot traffic, same weather. So the explanation cannot be the location — which already eliminates the answer most people would have given.</p>
+                </div>
+                <div class="beat">
+                  <h4>What to ask next</h4>
+                  <ul>
+                    <li>Is it always the same kind of business that fails there?</li>
+                    <li>Is the failing unit the same size and frontage, or smaller, darker, further from the corner?</li>
+                    <li>Does the thirty-year shop own its building?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>Then predict, then look</h4>
+                  <p>Predict what type of business opens there next and how long it lasts. Write down the date. You'll find out whether you understood this street about eighteen months from now — and that wait is part of the training.</p>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ================= CLOSE ================= -->
+  <section class="close">
+    <h2>What happens if you keep doing it</h2>
+    <p>At first it's effortful, because you're working against the part of your mind whose entire job is to stop you re-opening settled things. For a few weeks you have to go looking. Then the direction reverses. The world starts handing you questions faster than you can work through them, and the problem becomes choosing which ones deserve the time.</p>
+    <p>Not every question pays, and it's worth saying so. Plenty get answered in ten seconds and leave nothing behind. The ones worth your time are easy to spot after a while: the answer explains something else too, or there's a person standing behind it, or you could be publicly wrong about it. That's the difference between a habit that compounds and one that just piles up.</p>
+    <div class="ask">
+      <q>Have you ever wondered why?</q>
+      <p>If you want to hand this habit to somebody else, that one sentence beats any answer you could give them. A closed file is very hard to reopen from the inside. Someone else asking is usually what opens it.</p>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  var answered = {}, total = 3;
+  document.querySelectorAll(".q").forEach(function(q){
+    q.querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click", function(){
+        q.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed","false"); });
+        b.setAttribute("aria-pressed","true");
+        q.classList.add("done");
+        var yes = b.dataset.v === "1";
+        var ry = q.querySelector(".resp.yes"), rn = q.querySelector(".resp.no");
+        if (ry) ry.classList.toggle("on", yes);
+        if (rn) rn.classList.toggle("on", !yes);
+        answered[q.dataset.q] = yes;
+        check();
+      });
+    });
+  });
+  function check(){
+    var keys = Object.keys(answered);
+    if (keys.length < total) return;
+    var yes = keys.filter(function(k){ return answered[k]; }).length;
+    var line;
+    if (yes === 0) line = "You said you couldn't explain any of the three.";
+    else if (yes === 1) line = "You said you could explain one of the three.";
+    else if (yes === 2) line = "You said you could explain two of the three.";
+    else line = "You said you could explain all three.";
+    document.getElementById("score").textContent = line;
+    document.getElementById("verdict").classList.add("on");
+  }
+})();
+</script>
+</body>
+</html>

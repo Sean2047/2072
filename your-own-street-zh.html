@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>你解释不了自己每天走的那条街</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#E6E9EA;
+    --paper-deep:#DBE0E1;
+    --ink:#171F23;
+    --muted:#5A686E;
+    --rule:#C2CACC;
+    --sci:#1F5F7A;
+    --tech:#7A5716;
+    --soc:#6B3A57;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC",serif;
+    --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--serif);font-size:17px;line-height:1.9;font-weight:400;
+  }
+  .wrap{max-width:42rem;margin:0 auto;padding:clamp(2rem,6vw,4rem) clamp(1.25rem,5vw,2rem) 6rem}
+  p{margin:0 0 1em}
+  p:last-child{margin-bottom:0}
+  em{font-style:normal;font-weight:600}
+
+  /* ---------- 冷开场 ---------- */
+  .probe-intro{
+    font-family:var(--sans);font-size:.92rem;line-height:1.8;
+    color:var(--muted);max-width:26em;margin-bottom:2.25rem;
+  }
+  .probe-intro b{color:var(--ink);font-weight:700;display:block;font-size:1.05rem;line-height:1.6;margin-bottom:.3em}
+
+  .q{border-top:1px solid var(--rule);padding:1.4rem 0}
+  .q:last-of-type{border-bottom:1px solid var(--rule)}
+  .q > p{font-size:1.06rem;line-height:1.75;max-width:28em;margin-bottom:.9em}
+
+  .choices{display:flex;gap:.5rem;flex-wrap:wrap}
+  .choices button{
+    font-family:var(--sans);font-size:.86rem;font-weight:500;
+    background:none;color:var(--ink);
+    border:1px solid var(--rule);padding:.42rem .95rem;
+    cursor:pointer;border-radius:1.2rem;
+  }
+  .choices button:hover{border-color:var(--muted)}
+  .choices button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  .choices button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .q.done .choices button:not([aria-pressed="true"]){opacity:.4}
+
+  .resp{
+    display:none;margin-top:1.1rem;padding:1rem 1.2rem;
+    background:var(--paper-deep);border-left:3px solid var(--accent,var(--rule));
+    max-width:30em;animation:fade .35s ease;
+  }
+  .resp.on{display:block}
+  .resp h5{
+    font-family:var(--sans);font-size:.82rem;font-weight:700;
+    color:var(--accent,var(--ink));margin:0 0 .4em;
+  }
+  .resp p{font-size:.96rem;line-height:1.85;margin:0 0 .6em}
+  .resp p:last-child{margin:0}
+  .resp.no p{color:var(--muted)}
+
+  .verdict{
+    margin-top:1.75rem;padding:1.4rem 1.5rem;background:var(--paper-deep);
+    display:none;animation:fade .5s ease;
+  }
+  .verdict.on{display:block}
+  .verdict strong{font-size:1.15rem;font-weight:600;display:block;margin-bottom:.5em;line-height:1.6}
+  .verdict p{font-size:.98rem;max-width:30em}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* ---------- 标题 ---------- */
+  .head{margin-top:clamp(3rem,8vw,4.5rem)}
+  h1{
+    font-weight:500;font-size:clamp(1.9rem,6.5vw,2.9rem);line-height:1.3;
+    margin:0 0 1.2rem;max-width:14em;
+  }
+  .head p{max-width:32em}
+
+  /* ---------- 三个撬动 ---------- */
+  .tools{margin:clamp(2.5rem,7vw,3.5rem) 0;padding-top:1.6rem;border-top:2px solid var(--ink)}
+  .tools h2{font-family:var(--sans);font-size:.95rem;font-weight:700;margin:0 0 1.4rem}
+  .tool{padding-left:1.05rem;border-left:2px solid var(--rule);margin-bottom:1.3rem;max-width:31em}
+  .tool:last-child{margin-bottom:0}
+  .tool b{font-weight:600}
+  .tool span{display:block;font-size:.95rem;color:var(--muted);margin-top:.15em}
+
+  /* ---------- 三类 ---------- */
+  .classes{margin-top:clamp(3rem,8vw,4.5rem)}
+  .lede{max-width:32em;margin-bottom:2rem}
+  .kind{border-top:1px solid var(--rule);padding:1.5rem 0}
+  .kind:last-of-type{border-bottom:1px solid var(--rule)}
+  details{margin:0}
+  summary{list-style:none;cursor:pointer;display:block;position:relative;padding-right:2rem}
+  summary::-webkit-details-marker{display:none}
+  summary::after{
+    content:"+";position:absolute;right:0;top:.1em;
+    font-family:var(--sans);font-size:1.35rem;line-height:1;color:var(--muted);
+  }
+  details[open] > summary::after{content:"\2013"}
+  summary:focus-visible{outline:2px solid var(--ink);outline-offset:5px}
+  .kind-name{font-size:clamp(1.35rem,4.2vw,1.75rem);line-height:1.4;font-weight:500;display:block}
+  .kind-what{
+    display:block;font-family:var(--sans);font-size:.9rem;line-height:1.75;
+    color:var(--muted);margin-top:.4em;max-width:28em;
+  }
+  .kind-what em{color:var(--accent);font-weight:700}
+  .kind-body{margin-top:1.5rem;padding-left:1.05rem;border-left:3px solid var(--accent,var(--rule));animation:fade .35s ease}
+  .kind-body > p{max-width:31em}
+  .trains{margin:1.3rem 0 1.8rem;max-width:31em}
+  .trains h3{font-family:var(--sans);font-size:.9rem;font-weight:700;margin:0 0 .35em;color:var(--accent,var(--ink))}
+  .trains p{font-size:.98rem;margin:0 0 .8em}
+  .trains p:last-child{margin:0}
+
+  /* ---------- 实例 ---------- */
+  .ex{border-top:1px solid var(--rule);padding:1.1rem 0}
+  .ex:last-child{padding-bottom:.2rem}
+  .ex summary::after{font-size:1.15rem;color:var(--accent,var(--muted))}
+  .obs{display:block;font-size:1.02rem;line-height:1.75;max-width:27em}
+  .tag{
+    display:inline-block;font-family:var(--sans);font-size:.72rem;font-weight:700;
+    color:var(--accent);border:1px solid var(--accent);border-radius:1rem;
+    padding:.1rem .6rem;margin-bottom:.55rem;line-height:1.6;
+  }
+  .think{display:block;font-family:var(--sans);font-size:.83rem;color:var(--muted);margin-top:.45em}
+  .ex-body{margin-top:1.1rem;animation:fade .35s ease}
+  .beat{margin-bottom:1rem;max-width:30em}
+  .beat:last-child{margin-bottom:0}
+  .beat h4{font-family:var(--sans);font-size:.84rem;font-weight:700;color:var(--accent,var(--ink));margin:0 0 .25em}
+  .beat p{font-size:.98rem;margin:0}
+  .beat ul{margin:0;padding-left:1.15rem;font-size:.98rem}
+  .beat li{margin-bottom:.3em}
+  .beat li:last-child{margin-bottom:0}
+  .move{border-top:1px dotted var(--rule);padding-top:.85rem}
+  .move h4{font-family:var(--serif);font-size:1rem;font-weight:600}
+
+  /* ---------- 结尾 ---------- */
+  .close{margin-top:clamp(3.5rem,9vw,5rem);padding-top:1.9rem;border-top:2px solid var(--ink)}
+  .close h2{font-weight:500;font-size:clamp(1.35rem,4.2vw,1.75rem);line-height:1.4;margin:0 0 1rem;max-width:20em}
+  .close p{max-width:31em}
+  .ask{margin-top:1.8rem;padding:1.3rem 1.4rem;background:var(--paper-deep)}
+  .ask q{font-size:1.2rem;font-weight:500;quotes:"\201C" "\201D"}
+  .ask p{font-size:.95rem;color:var(--muted);margin:.6em 0 0;max-width:30em}
+
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ================= 冷开场 ================= -->
+  <section class="probe">
+    <p class="probe-intro">
+      <b>三样你已经路过了很多年的东西。</b>
+      不许查。只问一句:你现在能不能当着别人的面,把它讲清楚?
+    </p>
+
+    <div class="q" data-q="1" style="--accent:var(--sci)">
+      <p>烧开的水壶,壶嘴前面有一小段是透明的,白汽要再往前一两厘米才出现。</p>
+      <div class="choices">
+        <button type="button" aria-pressed="false" data-v="1">我能讲清楚</button>
+        <button type="button" aria-pressed="false" data-v="0">讲不了</button>
+      </div>
+      <div class="resp yes">
+        <h5>拿这个对照一下你刚才的版本</h5>
+        <p>从壶嘴出来的是水蒸气——气体,完全看不见,而且烫着的时候一直看不见。往前一两厘米,它跟较凉的空气混在一起,温度掉到露点以下,凝结成极小的液态水滴,这些水滴散射光线,你看见的就是它们。所以那团白的是液态水,真正的"蒸汽"恰恰是你看不见的那一段。</p>
+        <p>检查两点:你刚才说的是液体还是气体?你的解释有没有交代那段空隙为什么会有长度?</p>
+      </div>
+      <div class="resp no">
+        <p>合理。你大概烧过一万壶水,它们也一次都没主动解释过自己。</p>
+      </div>
+    </div>
+
+    <div class="q" data-q="2" style="--accent:var(--tech)">
+      <p>你家的门是往里开的。教室、影院、商场的门是往外开的。这两种门你推过几万次。</p>
+      <div class="choices">
+        <button type="button" aria-pressed="false" data-v="1">我能讲清楚</button>
+        <button type="button" aria-pressed="false" data-v="0">讲不了</button>
+      </div>
+      <div class="resp yes">
+        <h5>拿这个对照一下你刚才的版本</h5>
+        <p>公共场所的门必须朝疏散方向开,这是消防规范强制的。写进规范的代价是历史上一连串火灾和踩踏——人群朝门涌过去的时候,一扇往里开的门,谁也拉不开,前面的人被后面的人死死顶在门板上。</p>
+        <p>家里的门往里开,是另一组考虑:不占公共走道、开门不撞到过路的人、合页在室内更难被拆。检查两点:你刚才有没有意识到这本身是"两套规则"?你给的理由是"习惯就这样",还是某个具体的人在担心某件具体的事?</p>
+      </div>
+      <div class="resp no">
+        <p>合理。你推过它几万次,它每次都很配合,从来没提过自己为什么朝那边开。</p>
+      </div>
+    </div>
+
+    <div class="q" data-q="3" style="--accent:var(--soc)">
+      <p>同一条街上两家差不多的餐馆,一家常年要等位,另一家常年有空桌。这样好几年了。</p>
+      <div class="choices">
+        <button type="button" aria-pressed="false" data-v="1">我能讲清楚</button>
+        <button type="button" aria-pressed="false" data-v="0">讲不了</button>
+      </div>
+      <div class="resp yes">
+        <h5>那么,这是一道关于什么的题?</h5>
+        <p>它不是关于这两家餐馆。它是关于:两个看上去差不多的东西并排摆着,差距为什么没被抹平,反而稳定下来了。</p>
+        <p>这样一重述,你同时也在问两所大学、两个 offer、两个部门、两个同事。</p>
+        <p>所以查一下你刚才说的:你解释的是<em>这条街</em>,还是<em>这一类局面</em>?关于人的问题,说清"这是关于什么的"比找证据更要紧——证据往往并不缺,同一堆事实能同时撑起三个不同的故事。</p>
+      </div>
+      <div class="resp no">
+        <p>没人能。你不能,搜索引擎不能,两家老板自己也未必能。这不是你知识上的漏洞,它是另一种问题——后面整页,是为它写的。</p>
+      </div>
+    </div>
+
+    <div class="verdict" id="verdict">
+      <strong id="score"></strong>
+      <p>现在挑一个,真的从头到尾说出声试试。大多数人说到一半,这个数字就往下掉。</p>
+      <p>还有,第三个跟前两个不是一类。那题谁都查不到——没有一个网页是写你家这条街的。这个差别,是整页里最值钱的东西。</p>
+    </div>
+  </section>
+
+  <!-- ================= 标题 ================= -->
+  <header class="head">
+    <h1>你解释不了自己每天走的那条街</h1>
+    <p>这不是你书没读够。刚才那三样东西,没有任何人把它们藏起来过。你有几千次机会注意到它们,而你没有——原因值得弄明白,因为这个原因此刻还在运行。</p>
+    <p>大脑判定"已经懂了"的标准,是<em>可预测</em>,不是可解释。那扇门每次都往你以为的那边开,预测成功率百分之百,文件归档,提问的开关根本不会打开。</p>
+    <p>于是出现一个很怪的结果:你看得最久的东西,恰恰是你最讲不清的东西。人在陌生城市里问题会自动变多,而陌生城市并不更复杂。所以真正要练的不是好奇心——好奇心没法说来就来——而是一个更小、更机械的动作:把一个熟悉的东西重新撬开。</p>
+  </header>
+
+  <!-- ================= 三个撬动 ================= -->
+  <section class="tools">
+    <h2>三种撬法</h2>
+    <div class="tool">
+      <b>换尺度。</b>
+      <span>比平时看得更近,或者更远。一条马路,在车里是一条路;蹲下去看,是一层层压实的骨料、沥青和接缝,每一层在解决一个不同的问题。</span>
+    </div>
+    <div class="tool">
+      <b>换角色。</b>
+      <span>别再当那个路过的人。当那个当年得把它造出来、花这笔钱、拍这个板的人。他在怕什么?</span>
+    </div>
+    <div class="tool">
+      <b>问默认结果。</b>
+      <span>如果没有任何人做任何事,现在会是什么样?如果答案是"会更糟",那就说明中间有人出过手——问题就出来了。</span>
+    </div>
+  </section>
+
+  <!-- ================= 三类 ================= -->
+  <section class="classes">
+    <p class="lede">刚才那三题,不是同一种问题的三个例子,是三种不同的问题。每一种要用不同的招,给你的东西也不一样。</p>
+
+    <!-- ---- 科学 ---- -->
+    <div class="kind" style="--accent:var(--sci)">
+      <details>
+        <summary>
+          <span class="kind-name">关于自然的问题</span>
+          <span class="kind-what">已经有人知道答案。你能拿到的是<em>知识</em>——不是"听说过",是那种以后再看见就绕不过去的知道。</span>
+        </summary>
+        <div class="kind-body">
+          <p>这类问题有确定答案,而且答案早就写在某个地方了。所以它是三类里最容易的,也是绝大多数"决定要做个好奇的人"的人,永远走不到另外两类的原因。</p>
+
+          <div class="trains">
+            <h3>你会拿到什么</h3>
+            <p>真的知道一件事。而且好答案会自己扩散:搞懂了水壶,你顺带就搞懂了冬天呼出的白气、起雾的浴室镜子和天上的云。一个下午,四样东西以后再也不是原来那样了。</p>
+            <p>有的答案能这样,有的不能。只够解释你问的那一件事、再无别用的,是便宜问题。练几次你就有感觉了。</p>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="tag">刚才那题</span>
+                <span class="obs">壶嘴前面那段透明的空隙。</span>
+                <span class="think">看看它该怎么撬开。</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>裂缝在哪</h4>
+                  <p>问默认结果。如果那团白的就是壶里出来的东西,它应该一出壶嘴就是白的。可它不是。所以空隙里的那个,和白汽里的那个,根本不是同一种东西。</p>
+                </div>
+                <div class="beat">
+                  <h4>接着问什么</h4>
+                  <ul>
+                    <li>在那段空隙里必须发生什么,白汽才会出现?</li>
+                    <li>屋里暖和的时候空隙更长,还是冷的时候?先猜,再试。</li>
+                    <li>冬天呼出的白气、起雾的镜子、天上的云——是同一件事,还是三件?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>然后看它还能管住什么</h4>
+                  <p>如果一个解释能同时管住水壶、镜子和天上的云,你就拿到了值得留下的东西。别假设第三个也成立,去看一眼。</p>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="obs">树荫下地上的光斑是圆的,可叶子之间的缝不是圆的。</span>
+                <span class="think">先自己想想再打开。</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>裂缝在哪</h4>
+                  <p>换尺度。每条缝相对于它到地面的距离都极小。所以别再问那条缝长什么样,要问:那个亮斑,是<em>什么东西</em>的像?</p>
+                </div>
+                <div class="beat">
+                  <h4>接着问什么</h4>
+                  <ul>
+                    <li>是什么决定了一个光斑的大小?</li>
+                    <li>拿张纸凑近树叶再慢慢往下放,什么在变,从哪个位置开始变?</li>
+                    <li>日偏食的时候,这些光斑会长什么样?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>然后看它还能管住什么</h4>
+                  <p>说出另外三个这个道理也该出现的地方,再挑一个去验证。三个都说不出来,你拿到的只是一条冷知识。</p>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="obs">灌暖瓶的人从来不用低头看,听声音就知道该停手了。</span>
+                <span class="think">先自己想想再打开。</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>裂缝在哪</h4>
+                  <p>这声音你听过几千次,一次也没把它当成信息归过档。换角色:如果你要告诉一个看不见瓶口的人什么时候停,你到底是在让他听什么?</p>
+                </div>
+                <div class="beat">
+                  <h4>接着问什么</h4>
+                  <ul>
+                    <li>水位升高时,音调是变高还是变低?先给答案,再去试。</li>
+                    <li>换个粗一点的杯子,规律还一样吗?</li>
+                    <li>同一个杯子,倒热水和倒凉水——差的是音调,还是别的什么?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>然后看它还能管住什么</h4>
+                  <p>还有哪些地方是靠声音判断一个你看不见的空间有多大?瓶子、房间、乐器、敲墙找龙骨。</p>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- ---- 技术 ---- -->
+    <div class="kind" style="--accent:var(--tech)">
+      <details>
+        <summary>
+          <span class="kind-name">关于人造物的问题</span>
+          <span class="kind-what">这不是自然长出来的,是有人故意做成这样的。你能拿到的是<em>办法</em>——别人解决问题的办法,可以借。</span>
+        </summary>
+        <div class="kind-body">
+          <p>每一件人造物背后都站着一个人,他有个麻烦,不得不做个决定。问这类问题不需要任何专业背景,只需要记住一件事:东西后面有个人。</p>
+
+          <div class="trains">
+            <h3>你会拿到什么</h3>
+            <p>越攒越多的、别人的解法,而且它们会重复。腐烂、生锈、晒裂、磨穿,底下是同一个问题:怎么挡住一种慢慢啃你东西的力量。拆过几个案例之后,你遇到新麻烦不会一片空白——换材料、加一层挡在外面、拿便宜的顶上去替贵的挨这一刀、按周期换掉、或者干脆让它坏,但把换的成本压到最低。</p>
+            <p>五个办法。你是从一扇门和一个瓶盖上拿到的。</p>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="tag">刚才那题</span>
+                <span class="obs">往里开的家门,往外开的教室门。</span>
+                <span class="think">看看它该怎么撬开。</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>裂缝在哪</h4>
+                  <p>问默认结果。如果没人管,所有门大概都会朝同一个方向开——装起来更省事。可它们偏偏分成了两套。凡是"本来该统一却偏偏分岔"的地方,后面一定有人做过区分。</p>
+                </div>
+                <div class="beat">
+                  <h4>接着问什么</h4>
+                  <ul>
+                    <li>从多少人开始,这扇门就必须朝外开?十个人的小会议室算不算?</li>
+                    <li>一扇往里开的门,在什么情况下会变成致命的?</li>
+                    <li>那家里的门为什么反过来?保护的是另一样东西吗?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>然后想想是谁定的</h4>
+                  <p>定这条规矩的人,脑子里想的是一场还没发生的事故。试着把他想的那一幕想出来。</p>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="obs">全世界竖着的红绿灯,红灯都在最上面。</span>
+                <span class="think">先自己想想再打开。</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>裂缝在哪</h4>
+                  <p>换角色。你是当年写这份规范的人,而且这个顺序一旦定下就永远不能改。你在防的是哪一种情况——一种光靠颜色防不住的情况?</p>
+                </div>
+                <div class="beat">
+                  <h4>接着问什么</h4>
+                  <ul>
+                    <li>如果位置完全不携带信息,谁会因此出事?</li>
+                    <li>露天的灯会遇到什么,使得颜色不可读、但位置仍然可读?</li>
+                    <li>把灯横着挂的地方,内部仍然统一了红灯在哪一端。为什么"统一"比"选了哪端"更要紧?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>然后想想是谁定的</h4>
+                  <p>这个顺序被定下来的时候,汽车才刚刚多起来。定它的人见过什么、怕过什么?</p>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="obs">拧开瓶盖后,留在瓶口上的那圈塑料环。</span>
+                <span class="think">先自己想想再打开。</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>裂缝在哪</h4>
+                  <p>它成本不到一分钱的零头,乘以每年几千亿个瓶子。有人认为这笔账值得付——而那个人不是你。</p>
+                </div>
+                <div class="beat">
+                  <h4>接着问什么</h4>
+                  <ul>
+                    <li>这圈环能做到什么,是瓶盖本身做不到的?</li>
+                    <li>被保护的到底是谁——买的人、卖的人,还是管的人?</li>
+                    <li>你买现制饮料、买散装的东西时,同一个需求是靠什么解决的?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>然后想想是谁定的</h4>
+                  <p>挑一个古怪的细节,一路追到当初提这个要求的人。量产品上几乎每一处奇怪的地方,都是某个人争取来的。</p>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- ---- 社会 ---- -->
+    <div class="kind" style="--accent:var(--soc)">
+      <details>
+        <summary>
+          <span class="kind-name">关于人的问题</span>
+          <span class="kind-what">没有答案,谁也查不到。你能拿到的是<em>判断力</em>——而你这辈子重要的决定,全是这个形状。</span>
+        </summary>
+        <div class="kind-body">
+          <p>校车今天为什么晚了,查不到。没有一个网页写的是你家这条线路。好几个原因同时在起作用,权重谁也不知道;而且这个系统会对被观察本身作出反应——司机知道有人在掐表,开法就变了。</p>
+          <p>所以第一步不是去收集事实,是先说清楚这道题到底是关于什么的。一次迟到几乎没用;"这条线路是不是经常晚"才是能动手的问题。这一步弄错,后面再多证据也救不回来,因为同一堆事实能同时撑起三个故事。</p>
+
+          <div class="trains">
+            <h3>你会拿到什么</h3>
+            <p>判断力。这一点值得说白:你人生中真正会改变走向的决定,全是这个形状。读什么专业。要不要接这个 offer。这个地方管事的人到底靠不靠谱。要不要跟这个人一直走下去。都没有标准答案,都不会等你想清楚,而且学校一道也不考。</p>
+            <p>拿一家餐馆、一条排队的车龙来练,零成本:先说清这是关于什么的题,去看之前先把猜测写下来,再事先说好什么结果算你错。最后这条是全部的关键——少了它,你不是在调查,只是在给自己本来就相信的东西找理由。</p>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="tag">刚才那题</span>
+                <span class="obs">一家常年等位,一家常年有空桌。</span>
+                <span class="think">看看它该怎么撬开。</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>裂缝在哪</h4>
+                  <p>某一天人多是噪音,常年稳定才是事实。任何能维持好几年的差距,都是被什么按在那儿的。</p>
+                </div>
+                <div class="beat">
+                  <h4>接着问什么</h4>
+                  <ul>
+                    <li>排队的那家,是不是把"要等"本身变成了一部分卖点?</li>
+                    <li>空的那家什么时候空——饭点也空吗,还是只是错峰时段空?</li>
+                    <li>两家的客人是不是同一批人?换句话说,它们真的在抢同一群人吗?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>然后先猜,再去看</h4>
+                  <p>猜一下下个月哪家先调价,或者哪家先换招牌。然后说出一个能推翻你解释的事情——换了老板、开了地铁口、隔壁再开一家。</p>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="obs">学校门口接孩子的车,放学前二十五分钟就开始排了。</span>
+                <span class="think">先自己想想再打开。</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>裂缝在哪</h4>
+                  <p>排在队里的每一个人,同时也是这条队的成因。先问第一辆车在图什么,再问第二辆车开到时看见了什么。</p>
+                </div>
+                <div class="beat">
+                  <h4>接着问什么</h4>
+                  <ul>
+                    <li>下雨天,第一辆车会提前多久?</li>
+                    <li>这条队在一学年里越排越长,还是稳定的?</li>
+                    <li>如果学校宣布早到没有任何好处,会有变化吗?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>然后先猜,再去看</h4>
+                  <p>写下明天第一辆车会提前多久,以及你有几分把握。然后去看。再写下什么结果会说明你的解释是错的。</p>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div class="ex">
+            <details>
+              <summary>
+                <span class="obs">同一条街上,一个铺面一年换一个租户,隔壁那家开了三十年。</span>
+                <span class="think">先自己想想再打开。</span>
+              </summary>
+              <div class="ex-body">
+                <div class="beat">
+                  <h4>裂缝在哪</h4>
+                  <p>同一条街,同样的人流,同样的天气。所以解释不可能是"地段"——这一下就排掉了大多数人会给的那个答案。</p>
+                </div>
+                <div class="beat">
+                  <h4>接着问什么</h4>
+                  <ul>
+                    <li>在那儿倒掉的,是不是总是同一类生意?</li>
+                    <li>那个铺面是不是更小、更暗、离路口更远?</li>
+                    <li>开了三十年的那家,是不是房子就是自己的?</li>
+                  </ul>
+                </div>
+                <div class="beat move">
+                  <h4>然后先猜,再去看</h4>
+                  <p>猜下一个进来的是什么生意、能撑多久,把日期记下来。你要到一年半以后才知道自己有没有看懂这条街——这段等待,本身就是训练的一部分。</p>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ================= 结尾 ================= -->
+  <section class="close">
+    <h2>一直做下去会发生什么</h2>
+    <p>一开始会有点费劲,因为你是在跟大脑里那个"专门阻止你重新审视已归档事项"的部分对着干。头几周得主动去找。然后方向会反过来:世界开始往你手里塞问题,塞得比你处理得过来还快,难题变成了挑哪些值得花时间。</p>
+    <p>不是每个问题都划算,这话得说在前头。很多问题十秒钟就答完了,什么也没留下。值得花时间的那些,过一阵你就认得出来:答案还能顺带解释别的事,或者背后站着一个人,或者你有可能当众判断错。会复利的习惯和只是堆积的习惯,差别就在这儿。</p>
+    <div class="ask">
+      <q>你有没有想过为什么?</q>
+      <p>如果你想把这个习惯交给别人——尤其是孩子——这一句比你能给出的任何答案都管用。一份已经归档的文件,从内部很难重新打开。通常得靠外面有人问一声。</p>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  var answered = {}, total = 3;
+  document.querySelectorAll(".q").forEach(function(q){
+    q.querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click", function(){
+        q.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed","false"); });
+        b.setAttribute("aria-pressed","true");
+        q.classList.add("done");
+        var yes = b.dataset.v === "1";
+        var ry = q.querySelector(".resp.yes"), rn = q.querySelector(".resp.no");
+        if (ry) ry.classList.toggle("on", yes);
+        if (rn) rn.classList.toggle("on", !yes);
+        answered[q.dataset.q] = yes;
+        check();
+      });
+    });
+  });
+  function check(){
+    var keys = Object.keys(answered);
+    if (keys.length < total) return;
+    var yes = keys.filter(function(k){ return answered[k]; }).length;
+    var line;
+    if (yes === 0) line = "三个你都说讲不了。";
+    else if (yes === 1) line = "三个里你说能讲清楚一个。";
+    else if (yes === 2) line = "三个里你说能讲清楚两个。";
+    else line = "三个你都说能讲清楚。";
+    document.getElementById("score").textContent = line;
+    document.getElementById("verdict").classList.add("on");
+  }
+})();
+</script>
+</body>
+</html>
